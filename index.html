@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm Tra Tin Học 7 - Nhập Công Thức</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-color: #333333;
+            --primary-color: #1a73e8; /* Google Blue style */
+            --accent-color: #28a745;  /* Excel Green */
+            --danger-color: #dc3545;
+            --border-color: #dadce0;
+            --font-size-base: 16px;
+        }
+
+        body.dark-mode {
+            --bg-color: #202124;
+            --card-bg: #303134;
+            --text-color: #e8eaed;
+            --border-color: #5f6368;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            font-size: var(--font-size-base);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Overlay */
+        #overlay-layer {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); z-index: 2000;
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        .login-box {
+            background: var(--card-bg); padding: 40px; border-radius: 10px;
+            width: 90%; max-width: 400px; text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .login-input {
+            width: 100%; padding: 12px; margin: 10px 0;
+            border: 1px solid var(--border-color); border-radius: 5px;
+            box-sizing: border-box; font-size: 16px;
+            background: var(--bg-color); color: var(--text-color);
+        }
+
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            padding: 10px 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-between; align-items: center; z-index: 100;
+        }
+
+        .settings-panel { display: flex; gap: 8px; align-items: center; }
+        
+        button {
+            padding: 8px 16px; border: none; border-radius: 4px;
+            cursor: pointer; font-weight: 600; transition: 0.2s;
+        }
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-accent { background-color: var(--accent-color); color: white; }
+        .btn-danger { background-color: var(--danger-color); color: white; }
+        .btn-outline { border: 1px solid var(--border-color); background: transparent; color: var(--text-color); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        /* Main */
+        .container {
+            flex: 1; display: flex; justify-content: center; align-items: center;
+            padding: 20px; overflow-y: auto;
+        }
+
+        .card {
+            background-color: var(--card-bg); padding: 30px; border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            width: 100%; max-width: 850px; text-align: center;
+        }
+
+        /* Spreadsheet Mini View */
+        .spreadsheet-wrapper {
+            overflow-x: auto; margin: 20px auto;
+            border: 1px solid #ccc; background: #fff;
+        }
+        .spreadsheet-view {
+            border-collapse: collapse; width: 100%; min-width: 400px;
+            color: #000; font-family: 'Arial', sans-serif; font-size: 14px;
+        }
+        .spreadsheet-view th, .spreadsheet-view td {
+            border: 1px solid #e0e0e0; padding: 8px 12px; text-align: center;
+        }
+        .spreadsheet-view th {
+            background-color: #f3f3f3; color: #555; font-weight: bold; width: 50px;
+        }
+        /* Style for Column Headers (A, B, C) */
+        .col-header { background-color: #f3f3f3; }
+        
+        .active-cell {
+            border: 2px solid var(--accent-color) !important;
+            position: relative;
+        }
+        /* Dấu hiệu ô đang chọn */
+        .active-cell::after {
+            content: ''; position: absolute; bottom: -4px; right: -4px;
+            width: 6px; height: 6px; background: var(--accent-color);
+        }
+
+        /* Formula Bar Input Area */
+        .formula-bar-container {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--bg-color); padding: 10px;
+            border-radius: 5px; margin-top: 20px; border: 1px solid var(--border-color);
+        }
+        .fx-label { font-family: serif; font-style: italic; font-weight: bold; font-size: 1.2em; color: #666; }
+        #answer-input {
+            flex: 1; padding: 10px; border: none; outline: none;
+            background: transparent; font-family: 'Courier New', monospace;
+            font-size: 1.1em; color: var(--text-color);
+        }
+
+        /* Revision Table */
+        .revision-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; text-align: left; }
+        .revision-table th, .revision-table td { padding: 12px; border-bottom: 1px solid var(--border-color); }
+
+        /* Timer */
+        .timer-bar { height: 4px; background-color: var(--border-color); margin: 15px 0; border-radius: 2px; overflow: hidden; }
+        .timer-progress { height: 100%; background-color: var(--accent-color); width: 100%; transition: width 1s linear; }
+
+        .hidden { display: none !important; }
+        
+        /* History & Review */
+        .history-list { max-height: 250px; overflow-y: auto; text-align: left; margin-top: 20px; border-top: 1px solid var(--border-color); }
+        .history-item { padding: 8px 0; border-bottom: 1px dashed var(--border-color); font-size: 0.9em; }
+        .result-detail { text-align: left; margin-top: 10px; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); }
+        .correct-bg { background-color: rgba(40, 167, 69, 0.1); border-color: var(--accent-color); }
+        .wrong-bg { background-color: rgba(220, 53, 69, 0.1); border-color: var(--danger-color); }
+    </style>
+</head>
+<body>
+
+<div id="overlay-layer">
+    <div class="login-box">
+        <h2 style="color: var(--primary-color)">ĐĂNG NHẬP KIỂM TRA</h2>
+        <p>Vui lòng điền thông tin để bắt đầu</p>
+        <input type="text" id="inp-name" class="login-input" placeholder="Nhập Họ và Tên của em">
+        <select id="inp-class" class="login-input">
+            <option value="">-- Chọn Lớp --</option>
+            <option value="7A1">7A1</option> <option value="7A2">7A2</option>
+            <option value="7A3">7A3</option> <option value="7A4">7A4</option>
+            <option value="7A5">7A5</option>
+        </select>
+        <button class="btn-primary" style="width:100%; margin-top:10px; padding:12px;" onclick="handleLogin()">XÁC NHẬN</button>
+    </div>
+</div>
+
+<header>
+    <div id="user-display" style="font-weight: bold;">Học sinh: Chưa đăng nhập</div>
+    <div class="settings-panel">
+        <button onclick="toggleTheme()" class="btn-outline">🌙</button>
+        <button onclick="changeFontSize(1)" class="btn-outline">A+</button>
+        <button onclick="changeFontSize(-1)" class="btn-outline">A-</button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="start-screen" class="card">
+        <h1>KIỂM TRA THƯỜNG XUYÊN</h1>
+        <h3>TIN HỌC 7 - CHỦ ĐỀ: SỬ DỤNG CÔNG THỨC</h3>
+        <p>Hình thức: Nhập công thức trực tiếp (Ví dụ: <code>=A1+B1</code>)</p>
+        <p>Thời gian: 2 phút/câu - Tổng: 10 câu</p>
+        <hr>
+        <button onclick="showRevision()" class="btn-primary" style="font-size: 1.1em; margin: 5px;">📖 Ôn Tập Kiến Thức</button>
+        <button onclick="startQuiz()" class="btn-accent" style="font-size: 1.1em; margin: 5px;">🚀 Vào Làm Bài</button>
+        
+        <h4 style="margin-top:30px; text-align:left;">Lịch sử làm bài:</h4>
+        <div id="history-container" class="history-list"></div>
+    </div>
+
+    <div id="revision-screen" class="card hidden">
+        <h2>ÔN TẬP CÔNG THỨC</h2>
+        <table class="revision-table">
+            <thead>
+                <tr><th>Yêu cầu</th><th>Toán học</th><th>Công thức Excel (Ví dụ)</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Tổng</td><td>a + b</td><td><code>=A1+B1</code></td></tr>
+                <tr><td>Hiệu</td><td>a - b</td><td><code>=A1-B1</code></td></tr>
+                <tr><td>Tích</td><td>a x b</td><td><code>=A1*B1</code></td></tr>
+                <tr><td>Thương</td><td>a : b</td><td><code>=A1/B1</code></td></tr>
+                <tr><td>Chu vi HCN</td><td>(dài + rộng) x 2</td><td><code>=(A1+B1)*2</code></td></tr>
+                <tr><td>Diện tích tròn</td><td>R x R x 3.14</td><td><code>=A1*A1*3.14</code></td></tr>
+            </tbody>
+        </table>
+        <button onclick="startQuiz()" class="btn-accent">Đã thuộc bài, Thi ngay!</button>
+        <button onclick="goHome()" class="btn-outline">Quay lại</button>
+    </div>
+
+    <div id="quiz-screen" class="card hidden">
+        <div style="display:flex; justify-content:space-between; font-weight:bold;">
+            <span id="question-count">Câu 1/10</span>
+            <span id="timer-text" style="color:var(--danger-color)">02:00</span>
+        </div>
+        <div class="timer-bar"><div id="timer-progress" class="timer-progress"></div></div>
+        
+        <h3 id="question-text" style="text-align: left;">Nội dung câu hỏi...</h3>
+        
+        <div class="spreadsheet-wrapper" id="spreadsheet-container"></div>
+        <div style="text-align: right; font-size: 0.9em; margin-top: 5px; color: #666;">
+            *Chú ý kỹ tên cột (A,B,C) và số dòng (1,2,3)
+        </div>
+
+        <div class="formula-bar-container">
+            <span class="fx-label">fx</span>
+            <input type="text" id="answer-input" placeholder="Nhập công thức vào đây (vd: =A1+B1)..." autocomplete="off">
+        </div>
+        
+        <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+            <button onclick="toggleHint()" class="btn-outline" style="font-size: 0.9em;">💡 Gợi ý toán học</button>
+            <button onclick="checkAndSubmit()" class="btn-primary" style="padding: 10px 30px;">Gửi câu trả lời</button>
+        </div>
+        <p id="hint-text" style="color: var(--primary-color); font-style: italic; margin-top: 10px; display: none;"></p>
+    </div>
+
+    <div id="result-screen" class="card hidden">
+        <h2>KẾT QUẢ KIỂM TRA</h2>
+        <p id="student-info-result" style="font-size: 1.2em; font-weight: bold;"></p>
+        <h1 id="final-score" style="color: var(--primary-color); font-size: 4em; margin: 10px 0;">0/10</h1>
+        <p id="score-message"></p>
+        <hr>
+        <h3>Chi tiết bài làm</h3>
+        <div id="detailed-review" class="history-list" style="max-height: 400px;"></div>
+        <br>
+        <button onclick="goHome()" class="btn-primary">Về Trang Chủ</button>
+    </div>
+</div>
+
+<script>
+    // --- KHAI BÁO DỮ LIỆU ---
+    // Lưu ý: Dữ liệu đã được chuẩn hóa. 
+    // rowIndex: Dòng bắt đầu hiển thị.
+    // data: Dòng 1 là tiêu đề (Header), Dòng 2 trở đi là số liệu.
+    // targetCell: Ô cần tính toán (thường nằm ở dòng chứa số liệu).
+
+    const questionsDB = [
+        {
+            id: 1,
+            text: "Câu 1: Tính chu vi tam giác ABC. Các cạnh nằm lần lượt ở các ô A2, B2, C2.",
+            headers: ['A', 'B', 'C', 'D'],
+            rowIndex: 1, // Hiển thị từ dòng 1
+            // Dòng 1: Tiêu đề, Dòng 2: Dữ liệu số (A2=10, B2=15...)
+            data: [['Cạnh 1', 'Cạnh 2', 'Cạnh 3', 'Chu Vi'], ['10', '15', '20', '?']],
+            targetCell: 'D2',
+            correct: "=A2+B2+C2",
+            hint: "Toán học: Cạnh 1 + Cạnh 2 + Cạnh 3"
+        },
+        {
+            id: 2,
+            text: "Câu 2: Tính chu vi hình chữ nhật. Chiều dài ô B3, chiều rộng ô C3.",
+            headers: ['A', 'B', 'C', 'D'],
+            rowIndex: 2, // Hiển thị từ dòng 2
+            // Dòng 2 (index 0 trong mảng data): Tiêu đề. Dòng 3 (index 1): Dữ liệu
+            data: [['STT', 'Dài', 'Rộng', 'Chu Vi'], ['1', '25', '10', '?']],
+            targetCell: 'D3',
+            correct: "=(B3+C3)*2",
+            altCorrect: "=2*(B3+C3)", // Chấp nhận đáp án thay thế
+            hint: "Toán học: (Dài + Rộng) x 2"
+        },
+        {
+            id: 3,
+            text: "Câu 3: Tính diện tích hình chữ nhật. Dài ô A1, Rộng ô B1.",
+            headers: ['A', 'B', 'C'],
+            rowIndex: 1,
+            data: [['30', '15', '?']], // Chỉ có dữ liệu, coi như không có tiêu đề text
+            targetCell: 'C1',
+            correct: "=A1*B1",
+            hint: "Toán học: Dài x Rộng"
+        },
+        {
+            id: 4,
+            text: "Câu 4: Tính diện tích hình vuông ABCD biết cạnh nằm ở ô A5.",
+            headers: ['A', 'B'],
+            rowIndex: 4, // Bắt đầu hiển thị từ dòng 4 (Tiêu đề)
+            data: [['Cạnh', 'Diện Tích'], ['12', '?']], // Dữ liệu ở dòng 5 (A5)
+            targetCell: 'B5',
+            correct: "=A5*A5",
+            altCorrect: "=A5^2",
+            hint: "Toán học: Cạnh x Cạnh"
+        },
+        {
+            id: 5,
+            text: "Câu 5: Tính chu vi hình vuông ABCD biết cạnh nằm ở ô B2.",
+            headers: ['A', 'B', 'C'],
+            rowIndex: 1,
+            data: [['Hình', 'Cạnh', 'Chu Vi'], ['Vuông', '8', '?']],
+            targetCell: 'C2',
+            correct: "=B2*4",
+            altCorrect: "=4*B2",
+            hint: "Toán học: Cạnh x 4"
+        },
+        {
+            id: 6,
+            text: "Câu 6: Tính chu vi hình tròn (lấy PI=3.14). Bán kính R nằm tại ô A2.",
+            headers: ['A', 'B'],
+            rowIndex: 1,
+            data: [['Bán Kính R', 'Chu Vi'], ['5', '?']],
+            targetCell: 'B2',
+            correct: "=2*A2*3.14",
+            altCorrect: "=A2*2*3.14",
+            hint: "Toán học: 2 x R x 3.14"
+        },
+        {
+            id: 7,
+            text: "Câu 7: Tính diện tích hình tròn (PI=3.14). Bán kính R nằm tại ô C4.",
+            headers: ['A', 'B', 'C', 'D'],
+            rowIndex: 3, // Dòng 3 là tiêu đề
+            data: [['', '', 'Bán kính', 'Diện tích'], ['', '', '10', '?']], // Dòng 4 (C4) là số
+            targetCell: 'D4',
+            correct: "=C4*C4*3.14",
+            altCorrect: "=3.14*C4^2",
+            hint: "Toán học: R x R x 3.14"
+        },
+        {
+            id: 8,
+            text: "Câu 8: Tính tiền mua Vở. Số lượng ô B2, Giá ô C2.",
+            headers: ['A', 'B', 'C', 'D'],
+            rowIndex: 1,
+            data: [['Tên hàng', 'SL', 'Đơn giá', 'Thành tiền'], ['Vở', '25', '9000', '?']],
+            targetCell: 'D2',
+            correct: "=B2*C2",
+            altCorrect: "=C2*B2",
+            hint: "Toán học: Số lượng x Đơn giá"
+        },
+        {
+            id: 9,
+            text: "Câu 9: Tính tiền điện. Số điện ô E5, Giá ô F5.",
+            headers: ['E', 'F', 'G'],
+            rowIndex: 4,
+            data: [['Số điện', 'Giá', 'Tiền'], ['250', '2200', '?']],
+            targetCell: 'G5',
+            correct: "=E5*F5",
+            altCorrect: "=F5*E5",
+            hint: "Toán học: Số điện x Giá tiền"
+        },
+        {
+            id: 10,
+            text: "Câu 10: Tính tiền nước. Số nước ô B10, Giá ô C10.",
+            headers: ['A', 'B', 'C', 'D'],
+            rowIndex: 9,
+            data: [['Tháng', 'Số nước', 'Giá', 'Trả tiền'], ['10', '15', '4500', '?']],
+            targetCell: 'D10',
+            correct: "=B10*C10",
+            altCorrect: "=C10*B10",
+            hint: "Toán học: Số nước x Giá tiền"
+        }
+    ];
+
+    // --- BIẾN TOÀN CỤC ---
+    let currentUser = { name: "", class: "" };
+    let currentQIndex = 0;
+    let score = 0;
+    let userHistory = []; // Lưu chi tiết bài làm phiên hiện tại
+    let timer;
+    let timeLeft = 120;
+
+    // --- HỆ THỐNG ---
+
+    function handleLogin() {
+        const name = document.getElementById('inp-name').value.trim();
+        const cls = document.getElementById('inp-class').value;
+        
+        if (name === "" || cls === "") {
+            alert("Vui lòng nhập đầy đủ Họ tên và Lớp!");
+            return;
+        }
+
+        currentUser.name = name;
+        currentUser.class = cls;
+        
+        document.getElementById('user-display').innerText = `Học sinh: ${currentUser.name} - ${currentUser.class}`;
+        document.getElementById('overlay-layer').classList.add('hidden');
+        loadHistory(); // Load lịch sử của máy
+    }
+
+    function toggleTheme() { document.body.classList.toggle('dark-mode'); }
+    
+    function changeFontSize(d) {
+        let r = document.documentElement;
+        let s = parseInt(getComputedStyle(r).getPropertyValue('--font-size-base'));
+        if (s + d >= 12 && s + d <= 22) r.style.setProperty('--font-size-base', (s+d)+'px');
+    }
+
+    function showRevision() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('revision-screen').classList.remove('hidden');
+    }
+
+    function goHome() {
+        document.getElementById('revision-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+        loadHistory();
+    }
+
+    // --- GAME LOGIC ---
+
+    function startQuiz() {
+        currentQIndex = 0; score = 0; userHistory = [];
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('revision-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        clearInterval(timer);
+        timeLeft = 120;
+        updateTimerUI();
+        timer = setInterval(() => {
+            timeLeft--;
+            updateTimerUI();
+            if (timeLeft <= 0) checkAndSubmit(true);
+        }, 1000);
+
+        const q = questionsDB[currentQIndex];
+        document.getElementById('question-count').innerText = `Câu ${currentQIndex + 1}/10`;
+        document.getElementById('question-text').innerText = q.text;
+        document.getElementById('hint-text').innerText = "💡 " + q.hint;
+        document.getElementById('hint-text').style.display = 'none';
+        
+        // Reset input
+        const input = document.getElementById('answer-input');
+        input.value = "";
+        input.focus();
+        
+        // Hỗ trợ Enter để nộp
+        input.onkeypress = function(e) { if(e.keyCode == 13) checkAndSubmit(); };
+
+        renderSpreadsheet(q);
+    }
+
+    function renderSpreadsheet(q) {
+        const div = document.getElementById('spreadsheet-container');
+        let html = `<table class="spreadsheet-view"><thead><tr><th class="col-header"></th>`;
+        q.headers.forEach(h => html += `<th class="col-header">${h}</th>`);
+        html += `</tr></thead><tbody>`;
+
+        const startRow = q.rowIndex;
+        q.data.forEach((rowData, idx) => {
+            let currentRowNum = startRow + idx;
+            html += `<tr><th style="background:#f3f3f3;">${currentRowNum}</th>`;
+            rowData.forEach((cellVal, colIdx) => {
+                // Xác định địa chỉ ô hiện tại
+                let currentAddr = q.headers[colIdx] + currentRowNum;
+                let isActive = (currentAddr === q.targetCell) ? 'active-cell' : '';
+                // Nếu là ô mục tiêu, hiển thị dấu ? hoặc trống
+                let displayVal = (currentAddr === q.targetCell) ? '<span style="color:blue">?</span>' : cellVal;
+                html += `<td class="${isActive}">${displayVal}</td>`;
+            });
+            html += `</tr>`;
+        });
+        html += `</tbody></table>`;
+        div.innerHTML = html;
+    }
+
+    function toggleHint() {
+        const hint = document.getElementById('hint-text');
+        hint.style.display = (hint.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function updateTimerUI() {
+        let m = Math.floor(timeLeft/60); let s = timeLeft%60;
+        document.getElementById('timer-text').innerText = `0${m}:${s<10?'0'+s:s}`;
+        document.getElementById('timer-progress').style.width = (timeLeft/120*100) + '%';
+    }
+
+    // --- XỬ LÝ KẾT QUẢ ---
+
+    function normalizeFormula(str) {
+        // Chuyển về chữ hoa, xóa toàn bộ khoảng trắng
+        if (!str) return "";
+        return str.toString().toUpperCase().replace(/\s/g, '');
+    }
+
+    function checkAndSubmit(isTimeout = false) {
+        clearInterval(timer);
+        const q = questionsDB[currentQIndex];
+        const rawInput = document.getElementById('answer-input').value;
+        const userInput = normalizeFormula(rawInput);
+        const correctStd = normalizeFormula(q.correct);
+        const altCorrectStd = q.altCorrect ? normalizeFormula(q.altCorrect) : null;
+
+        let isCorrect = (userInput === correctStd);
+        if (!isCorrect && altCorrectStd && userInput === altCorrectStd) isCorrect = true;
+
+        if (isCorrect) score++;
+
+        userHistory.push({
+            q: q.text,
+            u: rawInput || (isTimeout ? "Hết giờ" : "Không nhập"),
+            c: q.correct,
+            isRight: isCorrect
+        });
+
+        currentQIndex++;
+        if (currentQIndex < questionsDB.length) {
+            loadQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        document.getElementById('quiz-screen').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        document.getElementById('student-info-result').innerText = `${currentUser.name} - ${currentUser.class}`;
+        document.getElementById('final-score').innerText = `${score}/10`;
+        
+        let msg = "";
+        if (score == 10) msg = "Tuyệt đối! Em nắm rất chắc địa chỉ ô.";
+        else if (score >= 8) msg = "Làm tốt lắm! Chỉ sai sót nhỏ.";
+        else if (score >= 5) msg = "Đạt yêu cầu. Cần chú ý kỹ hơn địa chỉ ô.";
+        else msg = "Cần cố gắng nhiều. Hãy vào Ôn tập lại nhé!";
+        document.getElementById('score-message').innerText = msg;
+
+        // Render chi tiết
+        const detailDiv = document.getElementById('detailed-review');
+        detailDiv.innerHTML = "";
+        userHistory.forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = `result-detail ${item.isRight ? 'correct-bg' : 'wrong-bg'}`;
+            div.innerHTML = `
+                <strong>Câu ${i+1}:</strong> ${item.isRight ? '<span style="color:green">ĐÚNG</span>' : '<span style="color:red">SAI</span>'} <br>
+                Em nhập: <code>${item.u}</code> <br>
+                Đáp án: <code>${item.c}</code>
+            `;
+            detailDiv.appendChild(div);
+        });
+
+        saveToLocalStorage();
+    }
+
+    function saveToLocalStorage() {
+        const key = "tinHoc7_V2_History";
+        let data = JSON.parse(localStorage.getItem(key)) || [];
+        const now = new Date();
+        const record = {
+            name: currentUser.name,
+            class: currentUser.class,
+            score: score,
+            date: `${now.getDate()}/${now.getMonth()+1} ${now.getHours()}:${now.getMinutes()}`
+        };
+        data.unshift(record);
+        if (data.length > 100) data = data.slice(0, 100);
+        localStorage.setItem(key, JSON.stringify(data));
+    }
+
+    function loadHistory() {
+        const key = "tinHoc7_V2_History";
+        let data = JSON.parse(localStorage.getItem(key)) || [];
+        const div = document.getElementById('history-container');
+        if(data.length === 0) {
+            div.innerHTML = "<p>Chưa có dữ liệu.</p>"; return;
+        }
+        let html = "";
+        data.forEach(d => {
+            html += `<div class="history-item">
+                <span style="font-weight:bold; color:var(--primary-color)">${d.score}đ</span> - 
+                <b>${d.name}</b> (${d.class}) - 
+                <span style="color:#666; font-size:0.8em">${d.date}</span>
+            </div>`;
+        });
+        div.innerHTML = html;
+    }
+
+</script>
+
+</body>
+</html>
